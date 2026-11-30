@@ -9,6 +9,7 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, QSize, QTimer, pyqtSignal
 from src.ui.components.title_bar import TitleBar
 from src.ui.components.checkbox import ThemedCheckBox
+from src.ui.components.task_title_input import TaskTitleInput
 from src.ui.components.window_drag import DraggableDialog
 from typing import Optional
 from src.tasks.task import Task
@@ -86,13 +87,9 @@ class EditTaskDialog(DraggableDialog):
         content_layout.setContentsMargins(CONTENT_MARGIN, CONTENT_MARGIN, CONTENT_MARGIN, CONTENT_MARGIN)
         content_layout.setSpacing(CONTENT_SPACING)
 
-        self.input_field = QLineEdit()
-        self.input_field.setText(self.task.text)
-        self.input_field.setStyleSheet(
-            f"QLineEdit {{ color: {self.theme.text_color}; padding: {self.theme.input_padding}; border: 1px solid {self.theme.border_color}; border-radius: {self.theme.input_border_radius}; }}"
-            f"QLineEdit::placeholder {{ color: {self.theme.text_color}; }}"
-        )
-        content_layout.addWidget(self.input_field)
+        title_input = TaskTitleInput(self.theme, self.task.text)
+        self.input_field = title_input.input_field
+        content_layout.addWidget(title_input)
 
         self.daily_checkbox = ThemedCheckBox(self.theme, "Daily ToDo")
         self.daily_checkbox.setChecked(self.task.daily)

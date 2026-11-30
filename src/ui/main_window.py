@@ -6,7 +6,6 @@ from PyQt5.QtWidgets import (
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
-    QLineEdit,
     QPushButton,
     QDialog,
     QAbstractItemView,
@@ -28,6 +27,7 @@ from src.ui.resizable_window import ResizableWindow
 from src.ui.icons import create_icon
 from src.ui.components.title_bar import TitleBar
 from src.ui.components.checkbox import ThemedCheckBox
+from src.ui.components.task_title_input import TaskTitleInput
 
 WINDOW_TITLE = "Todo App"
 WINDOW_X = 100
@@ -222,12 +222,9 @@ class MainWindow(ResizableWindow):
     def _init_input_layout(self) -> None:
         input_layout = QHBoxLayout()
 
-        self.input_field = QLineEdit()
+        title_input = TaskTitleInput(self.theme, show_counter=False)
+        self.input_field = title_input.input_field
         self.input_field.setPlaceholderText(INPUT_PLACEHOLDER)
-        self.input_field.setStyleSheet(
-            f"QLineEdit {{ color: {self.theme.text_color}; padding: {self.theme.input_padding}; border: 1px solid {self.theme.border_color}; border-radius: {self.theme.input_border_radius}; }}"
-            f"QLineEdit::placeholder {{ color: {self.theme.text_color}; }}"
-        )
         self.input_field.returnPressed.connect(self.add_todo)
 
         add_button = QPushButton(ADD_BUTTON_TEXT)
@@ -237,8 +234,8 @@ class MainWindow(ResizableWindow):
         )
         add_button.clicked.connect(self.add_todo)
 
-        input_layout.addWidget(self.input_field)
-        input_layout.addWidget(add_button)
+        input_layout.addWidget(title_input)
+        input_layout.addWidget(add_button, alignment=Qt.AlignTop)
         self.main_layout.addLayout(input_layout)
 
     def _init_todo_list(self) -> None:

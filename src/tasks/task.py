@@ -3,6 +3,7 @@ from typing import Optional
 
 
 class Task:
+    MAX_TITLE_LENGTH = 150
     TIME_FORMAT = "%Y-%m-%d %H:%M"
 
     def __init__(
