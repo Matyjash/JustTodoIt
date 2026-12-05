@@ -27,6 +27,7 @@ from src.ui.resizable_window import ResizableWindow
 from src.ui.icons import create_icon
 from src.ui.components.title_bar import TitleBar
 from src.ui.components.checkbox import ThemedCheckBox
+from src.ui.components.streak_badge import StreakBadge
 from src.ui.components.task_title_input import TaskTitleInput
 
 WINDOW_TITLE = "Todo App"
@@ -317,6 +318,10 @@ class MainWindow(ResizableWindow):
             lambda checked, task=task: self._toggle_task(task)
         )
         item_widget.add_drag_source(status_button)
+        if task.daily and task.streak and self._show_streaks:
+            color = self.theme.neutral_color if task.done else self.theme.lead_color
+            badge = StreakBadge(task.streak, color, self.theme.task_row_button_size, status_button)
+            status_button.setToolTip(badge.toolTip())
         item_layout.addWidget(status_button)
 
         task_label = QPushButton(task.text)
@@ -351,6 +356,7 @@ class MainWindow(ResizableWindow):
         self.todo_list.setItemWidget(item, item_widget)
 
     def _render_tasks(self) -> None:
+        self._show_streaks = SettingsStorage.load_settings().get(DailySettings.SHOW_STREAK_KEY, DailySettings.SHOW_STREAK_DEFAULT)
         selected = [item.data(Qt.UserRole) for item in self.todo_list.selectedItems()]
         self.todo_list.clear()
         tasks = self.task_manager.tasks

@@ -16,6 +16,8 @@ class TaskFileStorage:
     KEY_ORDER = "order"
     KEY_DAILY = "daily"
     KEY_URI = "uri"
+    KEY_STREAK = "streak"
+    KEY_LAST_DAILY_RESET = "last_daily_reset"
 
     @staticmethod
     def get_file_path() -> str:
@@ -38,7 +40,7 @@ class TaskFileStorage:
                     raise ValueError("Task completion must be a boolean")
                 if not isinstance(item.get(TaskFileStorage.KEY_DAILY, False), bool):
                     raise ValueError("Daily task status must be a boolean")
-                for key in (TaskFileStorage.KEY_CREATED_AT, TaskFileStorage.KEY_COMPLETED_AT):
+                for key in (TaskFileStorage.KEY_CREATED_AT, TaskFileStorage.KEY_COMPLETED_AT, TaskFileStorage.KEY_LAST_DAILY_RESET):
                     if item.get(key) is not None and not isinstance(item[key], str):
                         raise ValueError(f"Task {key} must be a string or null")
                 order = item.get(TaskFileStorage.KEY_ORDER)
@@ -52,6 +54,8 @@ class TaskFileStorage:
                     order=index if order is None else order,
                     daily=item.get(TaskFileStorage.KEY_DAILY, False),
                     uri=item.get(TaskFileStorage.KEY_URI, ""),
+                    streak=item.get(TaskFileStorage.KEY_STREAK, 0),
+                    last_daily_reset=item.get(TaskFileStorage.KEY_LAST_DAILY_RESET),
                 ))
             return tasks
         except (TypeError, ValueError, OverflowError) as error:
@@ -70,6 +74,8 @@ class TaskFileStorage:
                 TaskFileStorage.KEY_ORDER: task.order,
                 TaskFileStorage.KEY_DAILY: task.daily,
                 TaskFileStorage.KEY_URI: task.uri,
+                TaskFileStorage.KEY_STREAK: task.streak,
+                TaskFileStorage.KEY_LAST_DAILY_RESET: task.last_daily_reset,
             }
             for task in tasks
         ]

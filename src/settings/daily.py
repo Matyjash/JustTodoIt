@@ -9,6 +9,8 @@ class DailySettings:
     RESET_TIME_KEY = "daily_reset_time"
     SHOW_DAILY_KEY = "show_daily"
     ONLY_UNFINISHED_KEY = "daily_only_unfinished"
+    SHOW_STREAK_KEY = "daily_show_streak"
+    SHOW_STREAK_DEFAULT = False
 
     @staticmethod
     def reset_time(settings: dict | None = None) -> time:

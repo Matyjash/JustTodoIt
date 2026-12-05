@@ -32,7 +32,7 @@ class SettingsDialog(DraggableDialog):
         self.sections = [
             Appearance(self.settings, self._apply_theme, self._apply_font),
             Startup(self.settings, self.theme),
-            Daily(self.settings),
+            Daily(self.settings, self.theme),
         ]
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Dialog)
         self._init_ui()

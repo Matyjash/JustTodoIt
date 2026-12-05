@@ -24,15 +24,26 @@ class TaskManager:
         return tuple(sorted(self._tasks, key=lambda task: not task.daily))
 
     def reset_daily_tasks(self) -> bool:
+        previous = [(task, task.done, task.completed_at, task.streak, task.last_daily_reset) for task in self._tasks]
         if not self._daily_reset.reset(self._tasks):
             return False
-        self._save()
+        try:
+            self._save()
+        except Exception:
+            for task, done, completed_at, streak, last_reset in previous:
+                task.done = done
+                task.completed_at = completed_at
+                task.streak = streak
+                task.last_daily_reset = last_reset
+            raise
         return True
 
     def set_daily(self, task: Task, daily: bool) -> bool:
         if task not in self._tasks or task.daily == daily:
             return False
         task.daily = daily
+        task.streak = 0
+        task.last_daily_reset = None
         self._save()
         return True
 
@@ -81,6 +92,7 @@ class TaskManager:
     def toggle(self, task: Task) -> bool:
         if task not in self._tasks:
             return False
+        self.reset_daily_tasks()
         task.toggle()
         self._save()
         return True
