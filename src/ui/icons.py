@@ -1,5 +1,6 @@
 """Scalable monochrome icons; colors accept Qt names, hex RGB, or QColor."""
 
+from functools import lru_cache
 from pathlib import Path
 
 from PyQt5.QtCore import QByteArray, Qt
@@ -10,6 +11,7 @@ from PyQt5.QtSvg import QSvgRenderer
 # PyInstaller preserves this module's path relative to the bundle root.
 _ICONS_DIR = Path(__file__).resolve().parents[2] / "data" / "icons"
 ICON_RASTER_SIZES = (16, 18, 20, 24, 32, 36, 40, 48, 64)
+ICON_CACHE_MAX_SIZE = 128
 _ICON_FILES = {
     "settings": "settings.svg",
     "edit": "edit.svg",
@@ -33,6 +35,12 @@ def create_icon(name: str, color: str | QColor) -> QIcon:
     tint = QColor(color)
     if not tint.isValid():
         raise ValueError(f"Invalid icon color: {color!r}")
+    return QIcon(_render_icon(name, tint.getRgbF()))
+
+
+@lru_cache(maxsize=ICON_CACHE_MAX_SIZE)
+def _render_icon(name: str, rgba: tuple[float, float, float, float]) -> QIcon:
+    tint = QColor.fromRgbF(*rgba)
     svg = (_ICONS_DIR / _ICON_FILES[name]).read_text(encoding="utf-8")
     svg = svg.replace("currentColor", tint.name())
     renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
