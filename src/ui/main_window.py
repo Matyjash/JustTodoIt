@@ -72,8 +72,13 @@ class DraggableTodoList(QListWidget):
     def startDrag(self, supported_actions) -> None:
         self._dragged_row = self.currentRow()
         super().startDrag(supported_actions)
+        self._dragged_row = -1
 
     def dropEvent(self, event):
+        event.ignore()
+        if event.source() is not self:
+            return
+
         window = self.window()
         target_row = self.indexAt(event.pos()).row()
 
@@ -84,9 +89,6 @@ class DraggableTodoList(QListWidget):
 
         if window is not None and hasattr(window, "_move_task_in_list"):
             window._move_task_in_list(self._dragged_row, target_row)
-
-        self._dragged_row = -1
-        event.acceptProposedAction()
 
     def start_drag_from_item(self, item: QListWidgetItem) -> None:
         """Start dragging a task when its custom row receives the gesture."""
