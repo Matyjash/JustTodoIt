@@ -241,6 +241,7 @@ class MainWindow(ResizableWindow):
 
     def _init_todo_list(self) -> None:
         self.todo_list = DraggableTodoList()
+        self.todo_list.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.todo_list.setStyleSheet(
             f"QListWidget {{ border: 1px solid {self.theme.border_color}; border-radius: {self.theme.list_border_radius}; "
             f"background-color: {self.theme.surface_color}; }}"
