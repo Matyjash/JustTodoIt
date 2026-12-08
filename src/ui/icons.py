@@ -12,6 +12,8 @@ from PyQt5.QtSvg import QSvgRenderer
 _ICONS_DIR = Path(__file__).resolve().parents[2] / "data" / "icons"
 ICON_RASTER_SIZES = (16, 18, 20, 24, 32, 36, 40, 48, 64)
 ICON_CACHE_MAX_SIZE = 128
+WORDMARK_HEIGHT = 18
+WORDMARK_DEVICE_PIXEL_RATIO = 4
 _ICON_FILES = {
     "settings": "settings.svg",
     "edit": "edit.svg",
@@ -28,6 +30,27 @@ _ICON_FILES = {
 
 def load_app_icon() -> QIcon:
     return QIcon(str(_ICONS_DIR / "app.ico"))
+
+
+def load_wordmark(color: str | QColor) -> QPixmap:
+    tint = QColor(color)
+    if not tint.isValid():
+        raise ValueError(f"Invalid wordmark color: {color!r}")
+    svg = (_ICONS_DIR / "wordmark.svg").read_text(encoding="utf-8")
+    svg = svg.replace("currentColor", tint.name())
+    renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+    bounds = renderer.viewBoxF()
+    height = WORDMARK_HEIGHT * WORDMARK_DEVICE_PIXEL_RATIO
+    width = round(height * bounds.width() / bounds.height())
+    pixmap = QPixmap(width, height)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setOpacity(tint.alphaF())
+    renderer.render(painter)
+    painter.end()
+    pixmap.setDevicePixelRatio(WORDMARK_DEVICE_PIXEL_RATIO)
+    return pixmap
 
 
 def create_icon(name: str, color: str | QColor) -> QIcon:

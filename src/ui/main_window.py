@@ -24,7 +24,7 @@ from src.ui.theme.theme import DEFAULT_THEME, Theme
 from src.ui.edit_task_window import EditTaskDialog
 from src.ui.settings.settings_dialog import SettingsDialog
 from src.ui.resizable_window import ResizableWindow
-from src.ui.icons import create_icon
+from src.ui.icons import create_icon, load_wordmark
 from src.ui.components.title_bar import TitleBar
 from src.ui.components.checkbox import ThemedCheckBox
 from src.ui.components.streak_badge import StreakBadge
@@ -183,6 +183,7 @@ class MainWindow(ResizableWindow):
             TITLE_TEXT,
             self.theme,
             icon=create_icon("logo", self.theme.button_text_color),
+            wordmark=load_wordmark(self.theme.button_text_color),
         )
 
         settings_button = QPushButton()

@@ -1,10 +1,11 @@
 from collections.abc import Callable
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont, QIcon
-from PyQt5.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
+from PyQt5.QtGui import QFont, QIcon, QPixmap
+from PyQt5.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
 
 from src.ui.theme.theme import Theme
+from src.ui.components.wordmark_label import WordmarkLabel
 
 
 LAYOUT_MARGINS = (10, 5, 5, 5)
@@ -24,7 +25,10 @@ CLOSE_BUTTON_PRESSED_ALPHA = 0.5
 
 
 class TitleBar(QWidget):
-    def __init__(self, title: str, theme: Theme | None, parent=None, *, icon: QIcon | None = None):
+    def __init__(
+        self, title: str, theme: Theme | None, parent=None, *,
+        icon: QIcon | None = None, wordmark: QPixmap | None = None,
+    ):
         super().__init__(parent)
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.theme = theme
@@ -41,17 +45,24 @@ class TitleBar(QWidget):
             logo.setPixmap(pixmap)
             logo.setAttribute(Qt.WA_TransparentForMouseEvents, True)
             layout.addWidget(logo)
-        label = QPushButton(title)
-        if theme:
-            font = QFont()
-            font.setPointSize(theme.title_font_size)
-            font.setBold(True)
-            label.setFont(font)
-            label.setStyleSheet(
-                f"QPushButton {{ background-color: transparent; color: {self.theme.button_text_color}; "
-                f"border: none; padding: {TITLE_PADDING}px; text-align: left; }}"
-            )
-        label.setEnabled(False)
+        if wordmark is not None:
+            label = WordmarkLabel(self)
+            label.setPixmap(wordmark)
+            label.setMargin(TITLE_PADDING)
+            label.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+            label.setAccessibleName(title)
+        else:
+            label = QPushButton(title)
+            if theme:
+                font = QFont()
+                font.setPointSize(theme.title_font_size)
+                font.setBold(True)
+                label.setFont(font)
+                label.setStyleSheet(
+                    f"QPushButton {{ background-color: transparent; color: {self.theme.button_text_color}; "
+                    f"border: none; padding: {TITLE_PADDING}px; text-align: left; }}"
+                )
+            label.setEnabled(False)
         label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         layout.addWidget(label)
         layout.addStretch()
