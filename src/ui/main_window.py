@@ -158,6 +158,7 @@ class MainWindow(ResizableWindow):
         super().__init__(theme)
         self.task_manager = task_manager
         self.init_ui()
+        QApplication.instance().installEventFilter(self)
         self.daily_timer = QTimer(self)
         self.daily_timer.timeout.connect(self._refresh_daily_tasks)
         self.daily_timer.start(DAILY_REFRESH_INTERVAL_MS)
@@ -282,6 +283,22 @@ class MainWindow(ResizableWindow):
         button_layout.addStretch()
         button_layout.addWidget(self.delete_button)
         self.main_layout.addWidget(button_panel)
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.WindowDeactivate and watched is self:
+            self.todo_list.clearSelection()
+        elif event.type() == QEvent.MouseButtonPress and isinstance(watched, QWidget):
+            self._clear_selection_on_click_outside_task(watched, event.globalPos())
+        return super().eventFilter(watched, event)
+
+    def _clear_selection_on_click_outside_task(self, clicked_widget, global_pos) -> None:
+        if clicked_widget.window() is not self or clicked_widget is self.delete_button:
+            return
+
+        list_pos = self.todo_list.viewport().mapFromGlobal(global_pos)
+        clicked_item = self.todo_list.itemAt(list_pos)
+        if clicked_item is None or clicked_item.data(Qt.UserRole) is None:
+            self.todo_list.clearSelection()
 
     def _update_delete_button(self) -> None:
         self.delete_button.setEnabled(bool(self.todo_list.selectedItems()))
