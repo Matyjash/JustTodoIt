@@ -30,36 +30,37 @@ class TaskFileStorage:
         try:
             if not isinstance(data, list):
                 raise ValueError("Expected a list of tasks")
-            tasks = []
-            for index, item in enumerate(data):
-                if not isinstance(item, dict):
-                    raise ValueError("Expected a task object")
-                if not isinstance(item.get(TaskFileStorage.KEY_TEXT), str):
-                    raise ValueError("Task text must be a string")
-                if not isinstance(item.get(TaskFileStorage.KEY_DONE), bool):
-                    raise ValueError("Task completion must be a boolean")
-                if not isinstance(item.get(TaskFileStorage.KEY_DAILY, False), bool):
-                    raise ValueError("Daily task status must be a boolean")
-                for key in (TaskFileStorage.KEY_CREATED_AT, TaskFileStorage.KEY_COMPLETED_AT, TaskFileStorage.KEY_LAST_DAILY_RESET):
-                    if item.get(key) is not None and not isinstance(item[key], str):
-                        raise ValueError(f"Task {key} must be a string or null")
-                order = item.get(TaskFileStorage.KEY_ORDER)
-                if not isinstance(item.get(TaskFileStorage.KEY_URI, ""), str):
-                    raise ValueError("Task URI must be a string")
-                tasks.append(Task(
-                    text=item[TaskFileStorage.KEY_TEXT],
-                    done=item[TaskFileStorage.KEY_DONE],
-                    created_at=item.get(TaskFileStorage.KEY_CREATED_AT),
-                    completed_at=item.get(TaskFileStorage.KEY_COMPLETED_AT),
-                    order=index if order is None else order,
-                    daily=item.get(TaskFileStorage.KEY_DAILY, False),
-                    uri=item.get(TaskFileStorage.KEY_URI, ""),
-                    streak=item.get(TaskFileStorage.KEY_STREAK, 0),
-                    last_daily_reset=item.get(TaskFileStorage.KEY_LAST_DAILY_RESET),
-                ))
-            return tasks
+            return [TaskFileStorage._decode_task(item, index) for index, item in enumerate(data)]
         except (TypeError, ValueError, OverflowError) as error:
             raise StorageError(file_path, "read", str(error)) from error
+
+    @staticmethod
+    def _decode_task(item: object, index: int) -> Task:
+        if not isinstance(item, dict):
+            raise ValueError("Expected a task object")
+        if not isinstance(item.get(TaskFileStorage.KEY_TEXT), str):
+            raise ValueError("Task text must be a string")
+        if not isinstance(item.get(TaskFileStorage.KEY_DONE), bool):
+            raise ValueError("Task completion must be a boolean")
+        if not isinstance(item.get(TaskFileStorage.KEY_DAILY, False), bool):
+            raise ValueError("Daily task status must be a boolean")
+        for key in (TaskFileStorage.KEY_CREATED_AT, TaskFileStorage.KEY_COMPLETED_AT, TaskFileStorage.KEY_LAST_DAILY_RESET):
+            if item.get(key) is not None and not isinstance(item[key], str):
+                raise ValueError(f"Task {key} must be a string or null")
+        order = item.get(TaskFileStorage.KEY_ORDER)
+        if not isinstance(item.get(TaskFileStorage.KEY_URI, ""), str):
+            raise ValueError("Task URI must be a string")
+        return Task(
+            text=item[TaskFileStorage.KEY_TEXT],
+            done=item[TaskFileStorage.KEY_DONE],
+            created_at=item.get(TaskFileStorage.KEY_CREATED_AT),
+            completed_at=item.get(TaskFileStorage.KEY_COMPLETED_AT),
+            order=index if order is None else order,
+            daily=item.get(TaskFileStorage.KEY_DAILY, False),
+            uri=item.get(TaskFileStorage.KEY_URI, ""),
+            streak=item.get(TaskFileStorage.KEY_STREAK, 0),
+            last_daily_reset=item.get(TaskFileStorage.KEY_LAST_DAILY_RESET),
+        )
 
     @staticmethod
     def save_tasks(tasks: List[Task]) -> None:
