@@ -13,7 +13,7 @@ from PyQt5.QtWidgets import (
     QLabel,
     QMessageBox,
 )
-from PyQt5.QtCore import Qt, QEvent, QSize, QTimer, QUrl
+from PyQt5.QtCore import Qt, QEvent, QSize, QTimer, QUrl, pyqtSignal
 from PyQt5.QtGui import QFont, QDesktopServices
 from src.settings.daily import DailySettings
 from src.settings.settings_storage import SettingsStorage
@@ -59,6 +59,8 @@ CONTROL_BUTTON_PRESSED_ALPHA = 0.3
 class DraggableTodoList(QListWidget):
     """List widget that supports drag-and-drop reordering without losing rows."""
 
+    move_requested = pyqtSignal(int, int)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setDragEnabled(True)
@@ -79,7 +81,6 @@ class DraggableTodoList(QListWidget):
         if event.source() is not self:
             return
 
-        window = self.window()
         target_row = self.indexAt(event.pos()).row()
 
         if target_row < 0:
@@ -87,8 +88,7 @@ class DraggableTodoList(QListWidget):
         elif event.pos().y() > self.visualItemRect(self.item(target_row)).center().y():
             target_row += 1
 
-        if window is not None and hasattr(window, "_move_task_in_list"):
-            window._move_task_in_list(self._dragged_row, target_row)
+        self.move_requested.emit(self._dragged_row, target_row)
 
     def start_drag_from_item(self, item: QListWidgetItem) -> None:
         """Start dragging a task when its custom row receives the gesture."""
@@ -245,6 +245,7 @@ class MainWindow(ResizableWindow):
 
     def _init_todo_list(self) -> None:
         self.todo_list = DraggableTodoList()
+        self.todo_list.move_requested.connect(self._move_task_in_list)
         self.todo_list.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.todo_list.setStyleSheet(
             f"QListWidget {{ border: 1px solid {self.theme.border_color}; border-radius: {self.theme.list_border_radius}; "
@@ -285,20 +286,31 @@ class MainWindow(ResizableWindow):
         self.main_layout.addWidget(button_panel)
 
     def eventFilter(self, watched, event):
-        if event.type() == QEvent.WindowDeactivate and watched is self:
-            self.todo_list.clearSelection()
-        elif event.type() == QEvent.MouseButtonPress and isinstance(watched, QWidget):
-            self._clear_selection_on_click_outside_task(watched, event.globalPos())
+        if self._should_clear_task_selection(watched, event):
+            self.todo_list.selectionModel().clear()
         return super().eventFilter(watched, event)
 
-    def _clear_selection_on_click_outside_task(self, clicked_widget, global_pos) -> None:
-        if clicked_widget.window() is not self or clicked_widget is self.delete_button:
-            return
+    def _should_clear_task_selection(self, widget, event) -> bool:
+        event_type = event.type()
+        if event_type == QEvent.WindowDeactivate:
+            return widget is self
+        if event_type not in (QEvent.MouseButtonPress, QEvent.FocusIn) or not isinstance(widget, QWidget):
+            return False
+        if widget.window() is not self or widget is self.delete_button:
+            return False
 
-        list_pos = self.todo_list.viewport().mapFromGlobal(global_pos)
-        clicked_item = self.todo_list.itemAt(list_pos)
-        if clicked_item is None or clicked_item.data(Qt.UserRole) is None:
-            self.todo_list.clearSelection()
+        viewport = self.todo_list.viewport()
+        if event_type == QEvent.MouseButtonPress:
+            item = self.todo_list.itemAt(viewport.mapFromGlobal(event.globalPos()))
+            return item is None or item.data(Qt.UserRole) is None
+
+        if widget in (self.todo_list, viewport):
+            return False
+        while widget is not None:
+            if isinstance(widget, DraggableTaskRow):
+                return False
+            widget = widget.parentWidget()
+        return True
 
     def _update_delete_button(self) -> None:
         self.delete_button.setEnabled(bool(self.todo_list.selectedItems()))
