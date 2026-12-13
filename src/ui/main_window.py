@@ -389,11 +389,12 @@ class MainWindow(ResizableWindow):
         self.todo_list.setItemWidget(item, item_widget)
 
     def _render_tasks(self) -> None:
-        self._show_streaks = SettingsStorage.load_settings().get(DailySettings.SHOW_STREAK_KEY, DailySettings.SHOW_STREAK_DEFAULT)
+        preferences = SettingsStorage.load_settings()
+        self._show_streaks = preferences.get(DailySettings.SHOW_STREAK_KEY, DailySettings.SHOW_STREAK_DEFAULT)
         selected = [item.data(Qt.UserRole) for item in self.todo_list.selectedItems()]
         self.todo_list.clear()
         tasks = self.task_manager.tasks
-        self._render_daily_tasks(tasks)
+        self._render_daily_tasks(tasks, preferences)
         for task in tasks:
             if not task.daily:
                 self._add_task_to_list(task)
@@ -401,13 +402,13 @@ class MainWindow(ResizableWindow):
             item = self.todo_list.item(row)
             item.setSelected(item.data(Qt.UserRole) in selected)
 
-    def _render_daily_tasks(self, tasks: tuple[Task, ...]) -> None:
+    def _render_daily_tasks(self, tasks: tuple[Task, ...], preferences: dict) -> None:
         self.show_daily = None
         self.only_unfinished = None
         daily_tasks = [task for task in tasks if task.daily]
         if not daily_tasks:
             return
-        self._add_daily_header()
+        self._add_daily_header(preferences)
         if self.show_daily.isChecked():
             for task in daily_tasks:
                 if not self.only_unfinished.isChecked() or not task.done:
@@ -415,7 +416,7 @@ class MainWindow(ResizableWindow):
         if any(not task.daily for task in tasks):
             self._add_daily_separator()
 
-    def _add_daily_header(self) -> None:
+    def _add_daily_header(self, preferences: dict) -> None:
         item = QListWidgetItem()
         item.setFlags(Qt.ItemIsEnabled)
         item.setSizeHint(QSize(0, DAILY_HEADER_HEIGHT))
@@ -430,7 +431,6 @@ class MainWindow(ResizableWindow):
         label.setFont(font)
         layout.addWidget(label)
         layout.addStretch()
-        preferences = SettingsStorage.load_settings()
         self.show_daily = ThemedCheckBox(
             self.theme, indicator_icon=create_icon("visibility", self.theme.button_text_color)
         )
