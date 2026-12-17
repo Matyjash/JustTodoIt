@@ -1,4 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields
+
+
+def _color(default: str, label: str) -> str:
+    return field(default=default, metadata={"label": label})
 
 
 @dataclass
@@ -6,11 +10,11 @@ class Theme:
     background_color: str = "#f0f0f0"
     surface_color: str = "white"
     text_color: str = "black"
-    button_text_color: str = "white"
-    lead_color: str = "#4CAF50"
-    accept_color: str = "#4CAF50"
-    decline_color: str = "#f44336"
-    neutral_color: str = "#9e9e9e"
+    button_text_color: str = _color("white", "Button text and icons")
+    lead_color: str = _color("#4CAF50", "Accent and title bar")
+    accept_color: str = _color("#4CAF50", "Add and complete")
+    decline_color: str = _color("#f44336", "Delete")
+    neutral_color: str = _color("#9e9e9e", "Neutral buttons")
     border_color: str = "#EBEAEA"
 
     title_font_size: int = 14
@@ -34,3 +38,8 @@ class Theme:
 
 DEFAULT_THEME = Theme()
 DEFAULT_THEME_NAME = "Default"
+THEME_COLOR_FIELDS = {
+    item.name: item.metadata.get("label", item.name.removesuffix("_color").replace("_", " ").capitalize())
+    for item in fields(Theme)
+    if item.name.endswith("_color")
+}
