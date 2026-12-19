@@ -36,9 +36,7 @@ def load_wordmark(color: str | QColor) -> QPixmap:
     tint = QColor(color)
     if not tint.isValid():
         raise ValueError(f"Invalid wordmark color: {color!r}")
-    svg = (_ICONS_DIR / "wordmark.svg").read_text(encoding="utf-8")
-    svg = svg.replace("currentColor", tint.name())
-    renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+    renderer = _load_tinted_svg("wordmark.svg", tint)
     bounds = renderer.viewBoxF()
     height = WORDMARK_HEIGHT * WORDMARK_DEVICE_PIXEL_RATIO
     width = round(height * bounds.width() / bounds.height())
@@ -64,9 +62,7 @@ def create_icon(name: str, color: str | QColor) -> QIcon:
 @lru_cache(maxsize=ICON_CACHE_MAX_SIZE)
 def _render_icon(name: str, rgba: tuple[float, float, float, float]) -> QIcon:
     tint = QColor.fromRgbF(*rgba)
-    svg = (_ICONS_DIR / _ICON_FILES[name]).read_text(encoding="utf-8")
-    svg = svg.replace("currentColor", tint.name())
-    renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+    renderer = _load_tinted_svg(_ICON_FILES[name], tint)
     icon = QIcon()
     # Include larger rasters so Qt can select a sharp image on high-DPI screens.
     for size in ICON_RASTER_SIZES:
@@ -78,3 +74,9 @@ def _render_icon(name: str, rgba: tuple[float, float, float, float]) -> QIcon:
         painter.end()
         icon.addPixmap(pixmap)
     return icon
+
+
+def _load_tinted_svg(filename: str, tint: QColor) -> QSvgRenderer:
+    svg = (_ICONS_DIR / filename).read_text(encoding="utf-8")
+    svg = svg.replace("currentColor", tint.name())
+    return QSvgRenderer(QByteArray(svg.encode("utf-8")))
